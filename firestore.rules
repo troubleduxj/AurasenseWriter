@@ -1,0 +1,291 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { allow read, write: if false; }
+    
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+
+    function isValidStory(data) {
+      return data.get('userId', '') is string && data.get('userId', '').size() <= 128 &&
+        data.get('title', '') is string && data.get('title', '').size() <= 256 &&
+        data.get('background', '') is string && data.get('background', '').size() <= 50000 &&
+        data.get('outline', '') is string && data.get('outline', '').size() <= 50000 &&
+        data.get('genre', '') is string && data.get('genre', '').size() <= 128 &&
+        data.get('updatedAt', request.time) is timestamp &&
+        data.get('createdAt', request.time) is timestamp;
+    }
+
+    match /stories/{storyId} {
+      allow get: if isSignedIn() && (resource == null || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if (
+        isSignedIn() && isValidId(storyId) &&
+        isValidStory(incoming()) &&
+        incoming().keys().size() <= 7 &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time
+      );
+
+      allow update: if (
+        isSignedIn() && isValidId(storyId) &&
+        isValidStory(incoming()) &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'title', 'background', 'outline', 'genre', 'updatedAt'])
+      );
+
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      function isValidCharacter(data) {
+        return data.get('userId', '') is string && data.get('userId', '').size() <= 128 &&
+          data.get('name', '') is string && data.get('name', '').size() <= 128 &&
+          data.get('description', '') is string && data.get('description', '').size() <= 20000 &&
+          data.get('createdAt', request.time) is timestamp && 
+          data.get('updatedAt', request.time) is timestamp;
+      }
+
+      match /characters/{characterId} {
+        allow get: if isSignedIn() && (resource == null || existing().userId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+        allow create: if (
+          isSignedIn() && isValidId(storyId) && isValidId(characterId) &&
+          isValidCharacter(incoming()) && incoming().keys().size() <= 5 &&
+          get(/databases/$(database)/documents/stories/$(storyId)).data.userId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time
+        );
+
+        allow update: if (
+          isSignedIn() && isValidId(storyId) && isValidId(characterId) &&
+          isValidCharacter(incoming()) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'name', 'description', 'updatedAt'])
+        );
+
+        allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+      }
+
+      function isValidChapter(data) {
+        return data.get('userId', '') is string && data.get('userId', '').size() <= 128 &&
+          data.get('title', '') is string && data.get('title', '').size() <= 256 &&
+          data.get('content', '') is string && data.get('content', '').size() <= 1000000 &&
+          data.get('summary', '') is string && data.get('summary', '').size() <= 10000 &&
+          data.get('order', 0) is number &&
+          data.get('tension', 0) is number &&
+          data.get('createdAt', request.time) is timestamp && 
+          data.get('updatedAt', request.time) is timestamp;
+      }
+
+      match /chapters/{chapterId} {
+        allow get: if isSignedIn() && (resource == null || existing().userId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+        allow create: if (
+          isSignedIn() && isValidId(storyId) && isValidId(chapterId) &&
+          isValidChapter(incoming()) && incoming().keys().size() <= 8 &&
+          get(/databases/$(database)/documents/stories/$(storyId)).data.userId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time
+        );
+
+        allow update: if (
+          isSignedIn() && isValidId(storyId) && isValidId(chapterId) &&
+          isValidChapter(incoming()) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'title', 'content', 'summary', 'order', 'tension', 'updatedAt'])
+        );
+
+        allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+      }
+
+      match /foreshadowings/{foreshadowingId} {
+        allow get: if isSignedIn() && (resource == null || existing().userId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+        function isValidForeshadowing(data) {
+          return data.get('userId', '') is string && data.get('userId', '').size() <= 128 &&
+            data.get('content', '') is string && data.get('content', '').size() <= 10000 &&
+            data.get('status', 'open') is string && data.get('status', 'open').matches('^(open|resolved)$') &&
+            data.get('chapterId', '') is string && data.get('chapterId', '').size() <= 128 &&
+            data.get('resolvedChapterId', '') is string && data.get('resolvedChapterId', '').size() <= 128 &&
+            data.get('createdAt', request.time) is timestamp && 
+            data.get('updatedAt', request.time) is timestamp;
+        }
+
+        allow create: if (
+          isSignedIn() && isValidId(storyId) && isValidId(foreshadowingId) &&
+          isValidForeshadowing(incoming()) && incoming().keys().size() <= 7 &&
+          get(/databases/$(database)/documents/stories/$(storyId)).data.userId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time
+        );
+
+        allow update: if (
+          isSignedIn() && isValidId(storyId) && isValidId(foreshadowingId) &&
+          isValidForeshadowing(incoming()) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'content', 'status', 'chapterId', 'resolvedChapterId', 'updatedAt'])
+        );
+
+        allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+      }
+
+      match /settings/{settingId} {
+        allow get: if isSignedIn() && (resource == null || existing().userId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+        function isValidSetting(data) {
+          return data.get('userId', '') is string && data.get('userId', '').size() <= 128 &&
+            data.get('name', '') is string && data.get('name', '').size() <= 128 &&
+            data.get('category', '') is string && data.get('category', '').size() <= 64 &&
+            data.get('description', '') is string && data.get('description', '').size() <= 20000 &&
+            data.get('createdAt', request.time) is timestamp && 
+            data.get('updatedAt', request.time) is timestamp;
+        }
+
+        allow create: if (
+          isSignedIn() && 
+          isValidId(storyId) && isValidId(settingId) &&
+          isValidSetting(incoming()) && incoming().keys().size() <= 6 &&
+          get(/databases/$(database)/documents/stories/$(storyId)).data.userId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time
+        );
+
+        allow update: if (
+          isSignedIn() && isValidId(storyId) && isValidId(settingId) &&
+          isValidSetting(incoming()) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'name', 'category', 'description', 'updatedAt'])
+        );
+
+        allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+      }
+
+      match /worldSettings/{worldSettingId} {
+        allow get: if isSignedIn() && (resource == null || existing().userId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+        function isValidWorldSetting(data) {
+          return data.get('userId', '') is string && data.get('userId', '').size() <= 128 &&
+            data.get('key', '') is string && data.get('key', '').size() <= 256 &&
+            data.get('value', '') is string && data.get('value', '').size() <= 50000 &&
+            data.get('createdAt', request.time) is timestamp && 
+            data.get('updatedAt', request.time) is timestamp;
+        }
+
+        allow create: if (
+          isSignedIn() && 
+          isValidId(storyId) && isValidId(worldSettingId) &&
+          isValidWorldSetting(incoming()) && incoming().keys().size() <= 6 &&
+          get(/databases/$(database)/documents/stories/$(storyId)).data.userId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time
+        );
+
+        allow update: if (
+          isSignedIn() && isValidId(storyId) && isValidId(worldSettingId) &&
+          isValidWorldSetting(incoming()) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'key', 'value', 'updatedAt'])
+        );
+
+        allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+      }
+
+      match /scraps/{scrapId} {
+        allow get: if isSignedIn() && (resource == null || existing().userId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+        function isValidScrap(data) {
+          return data.get('userId', '') is string && data.get('userId', '').size() <= 128 &&
+            data.get('content', '') is string && data.get('content', '').size() <= 1000000 &&
+            data.get('createdAt', request.time) is timestamp;
+        }
+
+        allow create: if (
+          isSignedIn() && 
+          isValidId(storyId) && isValidId(scrapId) &&
+          isValidScrap(incoming()) && incoming().keys().size() <= 3 &&
+          get(/databases/$(database)/documents/stories/$(storyId)).data.userId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          incoming().createdAt == request.time
+        );
+
+        allow update: if (
+          isSignedIn() && isValidId(storyId) && isValidId(scrapId) &&
+          isValidScrap(incoming()) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'content'])
+        );
+
+        allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+      }
+
+      match /chapters/{chapterId}/snapshots/{snapshotId} {
+        allow get: if isSignedIn() && (resource == null || existing().userId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+        function isValidSnapshot(data) {
+          return data.get('userId', '') is string && data.get('userId', '').size() <= 128 &&
+            data.get('chapterId', '') is string && data.get('chapterId', '').size() <= 128 &&
+            data.get('content', '') is string && data.get('content', '').size() <= 1000000 &&
+            data.get('summary', '') is string && data.get('summary', '').size() <= 10000 &&
+            data.get('label', '') is string && data.get('label', '').size() <= 128 &&
+            data.get('createdAt', request.time) is timestamp;
+        }
+
+        allow create: if (
+          isSignedIn() && 
+          isValidId(storyId) && isValidId(chapterId) && isValidId(snapshotId) &&
+          isValidSnapshot(incoming()) && incoming().keys().size() <= 6 &&
+          get(/databases/$(database)/documents/stories/$(storyId)).data.userId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          incoming().createdAt == request.time
+        );
+
+        allow update: if (
+          isSignedIn() && isValidId(storyId) && isValidId(chapterId) && isValidId(snapshotId) &&
+          isValidSnapshot(incoming()) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().chapterId == existing().chapterId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'chapterId', 'content', 'summary', 'label'])
+        );
+
+        allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+      }
+    }
+  }
+}

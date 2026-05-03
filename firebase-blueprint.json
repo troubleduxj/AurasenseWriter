@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "Story": {
+      "title": "Story",
+      "description": "Represents a novel/story created by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "background": { "type": "string" },
+        "outline": { "type": "string" },
+        "genre": { "type": "string" },
+        "updatedAt": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "title", "updatedAt", "createdAt"]
+    },
+    "Character": {
+      "title": "Character",
+      "description": "A character within a story.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "description", "createdAt", "updatedAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "A chapter within a story.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "summary": { "type": "string" },
+        "order": { "type": "number", "description": "Sort order index" },
+        "tension": { "type": "number", "description": "Tension score 0-10" },
+        "createdAt": { "type": "number", "description": "Timestamp" },
+        "updatedAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["userId", "title", "content", "createdAt", "updatedAt"]
+    },
+    "Foreshadowing": {
+      "title": "Foreshadowing",
+      "description": "A narrative hook or foreshadowing element",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "content": { "type": "string", "description": "The description of the foreshadowing" },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "chapterId": { "type": "string", "description": "Where it was introduced" },
+        "resolvedChapterId": { "type": "string", "description": "Where it was resolved, if any" },
+        "createdAt": { "type": "number", "description": "Timestamp" },
+        "updatedAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["userId", "content", "status", "chapterId", "createdAt", "updatedAt"]
+    },
+    "Setting": {
+      "title": "Setting",
+      "description": "A place or item setting within a story.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "number", "description": "Timestamp" },
+        "updatedAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["userId", "name", "category", "description", "createdAt", "updatedAt"]
+    },
+    "WorldSetting": {
+      "title": "WorldSetting",
+      "description": "A world-view rule or setting within a story.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "key": { "type": "string" },
+        "value": { "type": "string" },
+        "createdAt": { "type": "number", "description": "Timestamp" },
+        "updatedAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["userId", "key", "value", "createdAt", "updatedAt"]
+    },
+    "Scrap": {
+      "title": "Scrap",
+      "description": "A scrap of text saved for inspiration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["userId", "content", "createdAt"]
+    },
+    "ChapterSnapshot": {
+      "title": "ChapterSnapshot",
+      "description": "A snapshot of a chapter at a given time.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "content": { "type": "string" },
+        "summary": { "type": "string" },
+        "label": { "type": "string" },
+        "createdAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["userId", "chapterId", "content", "summary", "label", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "Stores user stories."
+    },
+    "/stories/{storyId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/Character" },
+      "description": "Stores characters belonging to a specific story."
+    },
+    "/stories/{storyId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Stores chapters belonging to a specific story."
+    },
+    "/stories/{storyId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/Setting" },
+      "description": "Stores place/item settings belonging to a specific story."
+    },
+    "/stories/{storyId}/worldSettings/{worldSettingId}": {
+      "schema": { "$ref": "#/entities/WorldSetting" },
+      "description": "Stores world-view settings belonging to a specific story."
+    },
+    "/stories/{storyId}/foreshadowings/{foreshadowingId}": {
+      "schema": { "$ref": "#/entities/Foreshadowing" },
+      "description": "Stores foreshadowings belonging to a specific story."
+    },
+    "/stories/{storyId}/scraps/{scrapId}": {
+      "schema": { "$ref": "#/entities/Scrap" },
+      "description": "Stores scraps belonging to a specific story."
+    },
+    "/stories/{storyId}/chapters/{chapterId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/ChapterSnapshot" },
+      "description": "Stores snapshots belonging to a specific chapter."
+    }
+  }
+}
